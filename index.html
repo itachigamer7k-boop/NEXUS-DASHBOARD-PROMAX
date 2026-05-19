@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Sidebar Overlay</title>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  
+</head>
+
+<body>
+
+  <!-- Botão -->
+  <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+
+  <!-- Sidebar -->
+  <div id="sidebar" class="sidebar">
+    <button class="close-btn" onclick="toggleSidebar()">✖</button>
+    <div class="sidebar-header">
+      <div class="logo-sidebar">
+        <i class="fas fa-chart-line"></i>
+        <span>Nexus Trader</span>
+      </div>
+
+    </div>
+
+    <ul class="sidebar-menu">
+      <li class="menu-item active" data-page="dashboard">
+        <i class="fas fa-chart-pie"></i>
+        <span>Dashboard</span>
+      </li>
+      <li class="menu-item" data-page="trades">
+        <i class="fas fa-list-ul"></i>
+        <span>Trades</span>
+        <span class="badge" id="tradesBadge">0</span>
+      </li>
+      <li class="menu-item" data-page="analytics">
+        <i class="fas fa-chart-line"></i>
+        <span>Análises</span>
+      </li>
+      <li class="menu-item" data-page="stats">
+        <i class="fas fa-chart-bar"></i>
+        <span>Estatísticas</span>
+      </li>
+
+      <li class="menu-divider"></li>
+
+      <li class="menu-item" data-page="plans">
+        <i class="fas fa-crown"></i>
+        <span>Planos</span>
+      </li>
+      <li class="menu-item" data-page="profile">
+        <i class="fas fa-user-circle"></i>
+        <span>Perfil</span>
+      </li>
+      <li class="menu-item" data-page="settings">
+        <i class="fas fa-cog"></i>
+        <span>Configurações</span>
+      </li>
+      <li class="menu-item" data-page="goals">
+        <i class="fas fa-bullseye"></i>
+        <span>Metas</span>
+      </li>
+
+      <li class="menu-divider"></li>
+
+      <li class="menu-item" data-page="risk">
+        <i class="fas fa-shield-alt"></i>
+        <span>Calculadora de Risco</span>
+      </li>
+      <li class="menu-item" data-page="journal">
+        <i class="fas fa-book-open"></i>
+        <span>Trade Journal</span>
+      </li>
+      <li class="menu-item" data-page="alerts">
+        <i class="fas fa-bell"></i>
+        <span>Alertas</span>
+      </li>
+      <li class="menu-item" data-page="performance">
+        <i class="fas fa-chart-simple"></i>
+        <span>Performance</span>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="user-info-sidebar">
+        <div class="user-avatar-small" id="sidebarAvatar">
+          <span id="sidebarAvatarLetter"></span>
+        </div>
+        <div class="user-details-sidebar">
+          <span id="sidebarUserName">Loading...</span>
+          <small id="sidebarUserPlan">Plano Free</small>
+        </div>
+      </div>
+      <button class="logout-btn-sidebar" id="logoutSidebarBtn">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Exit</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Overlay escuro -->
+  <div id="overlay" class="overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Conteúdo da página -->
+  <main class="content">
+    <!-- MAIN CONTENT -->
+
+    <!-- HEADER -->
+    <header class="dashboard-header">
+      <div class="logo-area">
+
+        <h1><i class="fab fa-bitcoin"></i> Nexus Trader</h1>
+        <p>Gerenciamento profissional • Day Trade</p>
+      </div>
+
+      <div class="badge-date">
+        <i class="far fa-calendar-alt"></i>
+        <span id="currentDate"></span>
+      </div>
+
+    </header>
+
+    <!-- SEÇÃO DASHBOARD -->
+    <div id="dashboardSection">
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fas fa-coins"></i> Capital Inicial</div>
+          <div class="kpi-value" id="totalCapitalInicial">0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fas fa-arrow-up"></i> Gain Total</div>
+          <div class="kpi-value positive" id="totalGain">0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fas fa-arrow-down"></i> Loss Total</div>
+          <div class="kpi-value negative" id="totalLoss">0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fas fa-coins"></i> Capital Final</div>
+          <div class="kpi-value" id="totalCapitalFinal">0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fas fa-percent"></i> L/P Geral</div>
+          <div class="kpi-value" id="totalLP">0%</div>
+        </div>
+      </div>
+
+      <!-- Configuração Inicial -->
+      <section class="form-section" id="initialCapitalSection">
+        <div class="form-title"><i class="fas fa-rocket"></i>
+          <h2>Configuração Inicial</h2>
+        </div>
+        <div class="initial-capital-area">
+          <div class="warning-box"><i class="fas fa-info-circle"></i><span>Defina seu Capital Inicial para
+              começar</span></div>
+          <div class="initial-capital-input-group">
+            <div class="input-group"><label>💰 CAPITAL INICIAL (R$)</label><input type="text" id="globalInitialCapital"
+                placeholder="Ex: 10000.00" class="form-input"></div>
+            <button class="btn-set-capital" id="setCapitalBtn"><i class="fas fa-check"></i> Definir
+              Capital</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Registro de Trades -->
+      <section class="form-section" id="registerTradeSection" style="display: none;">
+        <div class="form-title"><i class="fas fa-plus-circle"></i>
+          <h2>Registrar Operação</h2>
+        </div>
+        <div class="current-capital-info"><i class="fas fa-chart-line"></i><span>Capital Atual: <strong
+              id="currentCapitalDisplay">0.00</strong></span></div>
+        <div class="form-row">
+          <div class="input-group"><label>📅 DATA</label><input type="date" id="tradeDate" class="form-input">
+          </div>
+          <div class="input-group"><label>📈 GAIN (R$)</label><input type="text" id="gainAmount" placeholder="0.00"
+              value="0.00" class="form-input"></div>
+          <div class="input-group"><label>📉 LOSS (R$)</label><input type="text" id="lossAmount" placeholder="0.00"
+              value="0.00" class="form-input"></div>
+          <button class="btn-add" id="addBtn"><i class="fas fa-save"></i> Registrar Trade</button>
+        </div>
+      </section>
+
+      <!-- Tabela -->
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>DATA</th>
+              <th>CAPITAL INICIAL</th>
+              <th>GAIN</th>
+              <th>LOSS</th>
+              <th>CAPITAL FINAL</th>
+              <th>L/P (%)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="7" class="empty-message">Nenhum trade registrado</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Gráfico e Estatísticas -->
+      <section class="insight-section">
+        <div class="insight-row">
+          <div class="chart-card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <i class="fas fa-chart-line"></i>
+                <h3>Evolução do Capital</h3>
+              </div>
+              <div class="chart-filters">
+                <button class="filter-btn" data-period="7">7d</button>
+                <button class="filter-btn" data-period="30">30d</button>
+                <button class="filter-btn active" data-period="90">90d</button>
+              </div>
+            </div>
+            <canvas id="equityChart"></canvas>
+          </div>
+          <div class="stats-card">
+            <div class="card-header">
+              <i class="fas fa-chart-pie"></i>
+              <h3>Métricas de Performance</h3>
+            </div>
+            <div class="stats-content">
+              <div class="stat-item">
+                <span>📊 Total de Trades:</span>
+                <span id="totalTrades">0</span>
+              </div>
+              <div class="stat-item">
+                <span>✅ Média Gain (win):</span>
+                <span id="avgGain">0.00</span>
+              </div>
+              <div class="stat-item">
+                <span>❌ Média Loss:</span>
+                <span id="avgLoss">0.00</span>
+              </div>
+              <div class="stat-item">
+                <span>🏆 Fator Lucro:</span>
+                <span id="profitFactor">—</span>
+              </div>
+              <hr>
+              <div class="stat-item">
+                <span>📅 Melhor dia (L/P %):</span>
+                <span id="bestDay">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SEÇÃO TRADES COMPLETA -->
+    <div id="tradesSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-list-ul"></i> Histórico Completo de Trades</h2>
+        <p>Todas as suas operações registradas</p>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>DATA</th>
+              <th>CAPITAL INICIAL</th>
+              <th>GAIN</th>
+              <th>LOSS</th>
+              <th>CAPITAL FINAL</th>
+              <th>L/P (%)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="fullTradesTableBody">
+            <tr>
+              <td colspan="7" class="empty-message">Nenhum trade registrado</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Resumo rápido dos trades -->
+      <div class="trades-summary">
+        <div class="summary-card">
+          <div class="summary-icon"><i class="fas fa-chart-line"></i></div>
+          <div class="summary-info">
+            <span class="summary-label">Total de Trades</span>
+            <span class="summary-value" id="fullTradesTotal">0</span>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon"><i class="fas fa-arrow-up"></i></div>
+          <div class="summary-info">
+            <span class="summary-label">Total Gain</span>
+            <span class="summary-value positive" id="fullTradesGain">0.00</span>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon"><i class="fas fa-arrow-down"></i></div>
+          <div class="summary-info">
+            <span class="summary-label">Total Loss</span>
+            <span class="summary-value negative" id="fullTradesLoss">0.00</span>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon"><i class="fas fa-percent"></i></div>
+          <div class="summary-info">
+            <span class="summary-label">Lucro Líquido</span>
+            <span class="summary-value" id="fullTradesNet">0.00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO ANÁLISES -->
+    <div id="analyticsSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-chart-line"></i> Análises Avançadas</h2>
+      </div>
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h3>📊 ROI Total</h3>
+          <div class="analytics-value" id="roiValue">0%</div>
+        </div>
+        <div class="analytics-card">
+          <h3>📉 Drawdown Máximo</h3>
+          <div class="analytics-value" id="drawdownValue">0%</div>
+        </div>
+        <div class="analytics-card">
+          <h3>✅ Taxa de Acerto</h3>
+          <div class="analytics-value" id="winRateValue">0%</div>
+        </div>
+        <div class="analytics-card">
+          <h3>📈 Maior Gain</h3>
+          <div class="analytics-value" id="maxGainValue">0.00</div>
+        </div>
+        <div class="analytics-card">
+          <h3>📉 Maior Loss</h3>
+          <div class="analytics-value" id="maxLossValue">0.00</div>
+        </div>
+        <div class="analytics-card">
+          <h3>⏱️ Trade Médio</h3>
+          <div class="analytics-value" id="avgTradeValue">0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO CALCULADORA DE RISCO -->
+    <div id="riskSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-shield-alt"></i> Calculadora de Risco</h2>
+        <p>Calcule o tamanho ideal da sua posição e stop loss</p>
+      </div>
+
+      <div class="risk-container">
+        <div class="risk-card">
+          <h3>📊 Dados da Operação</h3>
+          <div class="risk-form">
+            <div class="input-group">
+              <label>💰 Capital (R$)</label>
+              <input type="number" id="riskCapital" class="form-input" placeholder="Ex: 10000">
+            </div>
+            <div class="input-group">
+              <label>⚡ Risco por Trade (%)</label>
+              <input type="number" id="riskPercent" class="form-input" value="1" step="0.5">
+              <small>Recomendado: 1% a 2% do capital</small>
+            </div>
+            <div class="input-group">
+              <label>📉 Stop Loss (pontos)</label>
+              <input type="number" id="stopLossPoints" class="form-input" value="10">
+            </div>
+            <div class="input-group">
+              <label>🎯 Preço de Entrada</label>
+              <input type="number" id="entryPrice" class="form-input" placeholder="Ex: 50.00">
+            </div>
+          </div>
+        </div>
+
+        <div class="risk-result">
+          <h3>📈 Resultado</h3>
+          <div class="result-item">
+            <span>💸 Risco Total:</span>
+            <strong id="riskAmountResult">R$ 0.00</strong>
+          </div>
+          <div class="result-item">
+            <span>📊 Tamanho da Posição:</span>
+            <strong id="positionSizeResult">0</strong>
+          </div>
+          <div class="result-item">
+            <span>🛑 Stop Loss:</span>
+            <strong id="stopLossResult">R$ 0.00</strong>
+          </div>
+          <div class="risk-warning" id="riskWarning"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO TRADE JOURNAL -->
+    <div id="journalSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-book-open"></i> Trade Journal</h2>
+        <p>Registre suas emoções, aprendizados e melhore sua performance</p>
+      </div>
+
+      <div class="journal-container">
+        <div class="journal-form">
+          <h3>📝 Novo Registro</h3>
+          <div class="journal-input-group">
+            <label>📌 Nota / Observação</label>
+            <textarea id="journalNote" class="form-input" rows="3" placeholder="Descreva sua operação..."></textarea>
+          </div>
+          <div class="journal-input-group">
+            <label>😊 Emoção no momento</label>
+            <select id="journalEmotion" class="form-input">
+              <option value="">Selecione...</option>
+              <option value="Calmo">😌 Calmo</option>
+              <option value="Ansioso">😰 Ansioso</option>
+              <option value="Confiantes">😎 Confiante</option>
+              <option value="Medo">😨 Medo</option>
+              <option value="Ganância">🤑 Ganância</option>
+              <option value="Frustrado">😤 Frustrado</option>
+            </select>
+          </div>
+          <div class="journal-input-group">
+            <label>💡 Lição Aprendida</label>
+            <input type="text" id="journalLesson" class="form-input" placeholder="O que você aprendeu com este trade?">
+          </div>
+          <button class="btn-add" onclick="addJournalEntry()">
+            <i class="fas fa-save"></i> Salvar no Diário
+          </button>
+        </div>
+
+        <div class="journal-list" id="journalList">
+          <div class="empty-message">Nenhum registro no diário</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO ALERTAS -->
+    <div id="alertsSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-bell"></i> Alertas de Preço</h2>
+        <p>Receba notificações quando um ativo atingir o preço desejado</p>
+      </div>
+
+      <div class="alerts-container">
+        <div class="alert-form">
+          <h3>➕ Criar Alerta</h3>
+          <div class="alert-input-group">
+            <div class="input-group">
+              <label>📈 Ativo</label>
+              <select id="alertAsset" class="form-input">
+                <option value="WIN">WIN - Mini Índice</option>
+                <option value="WDO">WDO - Mini Dólar</option>
+                <option value="PETR4">PETR4 - Petrobras</option>
+                <option value="VALE3">VALE3 - Vale</option>
+                <option value="BBDC4">BBDC4 - Bradesco</option>
+                <option value="ITUB4">ITUB4 - Itaú</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label>💰 Preço Alvo (R$)</label>
+              <input type="number" id="alertPrice" class="form-input" placeholder="Ex: 50.00">
+            </div>
+          </div>
+          <button class="btn-add" onclick="addAlert()">
+            <i class="fas fa-plus"></i> Criar Alerta
+          </button>
+        </div>
+
+        <div class="alerts-list" id="alertsList">
+          <div class="empty-message">Nenhum alerta configurado</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO PERFORMANCE POR ATIVO -->
+    <div id="performanceSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-chart-simple"></i> Performance por Ativo</h2>
+        <p>Análise detalhada de cada ativo operado</p>
+      </div>
+
+      <div class="performance-container">
+        <div class="performance-summary">
+          <div class="perf-card">
+            <div class="perf-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="perf-info">
+              <span>Total de Ativos</span>
+              <strong id="totalAssets">0</strong>
+            </div>
+          </div>
+          <div class="perf-card">
+            <div class="perf-icon"><i class="fas fa-trophy"></i></div>
+            <div class="perf-info">
+              <span>Melhor Ativo</span>
+              <strong id="bestAsset">—</strong>
+            </div>
+          </div>
+          <div class="perf-card">
+            <div class="perf-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="perf-info">
+              <span>Pior Ativo</span>
+              <strong id="worstAsset">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="performance-list" id="performanceList">
+          <div class="empty-message">Nenhum trade registrado</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO PLANOS -->
+    <div id="plansPageSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-crown"></i> Escolha o Plano Ideal para Você</h2>
+        <p>Comece grátis e evolua conforme sua estratégia</p>
+      </div>
+
+      <div class="plans-container">
+        <!-- Plano Free -->
+        <div class="plan-card" data-plan="free">
+          <div class="plan-card-header">
+            <div class="plan-icon"><i class="fas fa-gift"></i></div>
+            <h3>Gratuito</h3>
+            <div class="plan-price">0<span> usdt/mês</span></div>
+          </div>
+          <div class="plan-card-body">
+            <ul class="plan-features">
+              <li><i class="fas fa-check-circle"></i> 10 trades por mês</li>
+              <li><i class="fas fa-check-circle"></i> Dashboard completo</li>
+              <li><i class="fas fa-check-circle"></i> Gráficos em tempo real</li>
+              <li><i class="fas fa-times-circle"></i> Sincronização na nuvem</li>
+              <li><i class="fas fa-times-circle"></i> Exportação PDF/Excel</li>
+              <li><i class="fas fa-times-circle"></i> Análise com IA</li>
+            </ul>
+          </div>
+          <div class="plan-card-footer">
+            <button class="btn-plan btn-plan-free">Plano Atual</button>
+          </div>
+        </div>
+
+        <!-- Plano Pro -->
+        <div class="plan-card plan-pro" data-plan="pro">
+          <div class="plan-badge-popular">🔥 Mais Popular</div>
+          <div class="plan-card-header">
+            <div class="plan-icon"><i class="fas fa-rocket"></i></div>
+            <h3>Pro</h3>
+
+            <div class="plan-price-monthly">5.90<span> usdt/mês</span></div>
+            <div class="plan-price-annual">
+              <span class="original-price">70.90</span>
+              <span class="discount-price">56.90</span>
+              <span class="discount-badge">-20%</span>
+              <span>/ano</span>
+            </div>
+
+          </div>
+          <div class="plan-card-body">
+            <ul class="plan-features">
+              <li><i class="fas fa-check-circle"></i> Trades ilimitados</li>
+              <li><i class="fas fa-check-circle"></i> Sincronização na nuvem</li>
+              <li><i class="fas fa-check-circle"></i> Exportação PDF/Excel</li>
+              <li><i class="fas fa-check-circle"></i> Backup automático</li>
+              <li><i class="fas fa-check-circle"></i> Suporte prioritário</li>
+              <li><i class="fas fa-times-circle"></i> Análise com IA</li>
+            </ul>
+          </div>
+          <div class="plan-card-footer">
+            <button class="btn-plan btn-plan-pro">Escolher Pro</button>
+          </div>
+        </div>
+
+        <!-- Plano Premium -->
+        <div class="plan-card plan-premium featured" data-plan="premium">
+          <div class="plan-badge-premium">⭐ Recomendado</div>
+          <div class="plan-card-header">
+            <div class="plan-icon"><i class="fas fa-crown"></i></div>
+            <h3>Premium</h3>
+
+            <div class="plan-price-monthly">11.90<span> usdt/mês</span></div>
+            <div class="plan-price-annual">
+              <span class="original-price">142.90</span>
+              <span class="discount-price">119.90</span>
+              <span class="discount-badge">-16%</span>
+              <span>/ano</span>
+            </div>
+
+          </div>
+          <div class="plan-card-body">
+            <ul class="plan-features">
+              <li><i class="fas fa-check-circle"></i> Tudo do Plano Pro</li>
+              <li><i class="fas fa-check-circle"></i> Análise com IA</li>
+              <li><i class="fas fa-check-circle"></i> Múltiplas carteiras</li>
+              <li><i class="fas fa-check-circle"></i> Relatórios mensais</li>
+              <li><i class="fas fa-check-circle"></i> MentorIA exclusiva</li>
+              <li><i class="fas fa-check-circle"></i> Suporte 24/7</li>
+            </ul>
+          </div>
+          <div class="plan-card-footer">
+            <button class="btn-plan btn-plan-premium">Começar Premium</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparativo de planos -->
+      <div class="plans-compare">
+        <h3>Comparativo de Recursos</h3>
+        <div class="compare-table">
+          <div class="compare-row header">
+            <div class="compare-cell">Recurso</div>
+            <div class="compare-cell">Free</div>
+            <div class="compare-cell">Pro</div>
+            <div class="compare-cell">Premium</div>
+          </div>
+          <div class="compare-row">
+            <div class="compare-cell">Trades por mês</div>
+            <div class="compare-cell">10</div>
+            <div class="compare-cell">Ilimitado</div>
+            <div class="compare-cell">Ilimitado</div>
+          </div>
+          <div class="compare-row">
+            <div class="compare-cell">Sincronização na nuvem</div>
+            <div class="compare-cell"><i class="fas fa-times"></i></div>
+            <div class="compare-cell"><i class="fas fa-check"></i></div>
+            <div class="compare-cell"><i class="fas fa-check"></i></div>
+          </div>
+          <div class="compare-row">
+            <div class="compare-cell">Exportação PDF/Excel</div>
+            <div class="compare-cell"><i class="fas fa-times"></i></div>
+            <div class="compare-cell"><i class="fas fa-check"></i></div>
+            <div class="compare-cell"><i class="fas fa-check"></i></div>
+          </div>
+          <div class="compare-row">
+            <div class="compare-cell">Análise com IA</div>
+            <div class="compare-cell"><i class="fas fa-times"></i></div>
+            <div class="compare-cell"><i class="fas fa-times"></i></div>
+            <div class="compare-cell"><i class="fas fa-check"></i></div>
+          </div>
+          <div class="compare-row">
+            <div class="compare-cell">Suporte prioritário</div>
+            <div class="compare-cell"><i class="fas fa-times"></i></div>
+            <div class="compare-cell"><i class="fas fa-check"></i></div>
+            <div class="compare-cell"><i class="fas fa-check"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO PERFIL -->
+    <div id="profileSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-user-circle"></i> Meu Perfil</h2>
+      </div>
+      <div class="profile-card">
+        <div class="profile-avatar-area">
+          <div class="profile-avatar" id="profileAvatar"><span id="profileAvatarLetter"></span><img
+              id="profileAvatarImage" style="display: none;"></div><button class="btn-change-avatar"
+            id="changeProfileAvatar"><i class="fas fa-camera"></i> Alterar Avatar</button>
+        </div>
+        <div class="profile-info">
+          <div class="profile-field"><label>Nome</label><input type="text" id="profileName" placeholder="Seu nome">
+          </div>
+          <div class="profile-field"><label>Email</label><input type="email" id="profileEmail" readonly></div>
+          <div class="profile-field"><label>Plano</label><input type="text" id="profilePlan" readonly></div>
+          <div class="profile-field"><label>Membro desde</label><input type="text" id="profileMemberSince" readonly>
+          </div><button class="btn-save-profile" id="saveProfileBtn"><i class="fas fa-save"></i> Salvar
+            Alterações</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO CONFIGURAÇÕES -->
+    <div id="settingsSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-cog"></i> Configurações</h2>
+      </div>
+      <div class="settings-card">
+        <div class="settings-group">
+          <h3>💰 Moeda</h3><select id="currencySelect">
+            <option value="BRL">Real Brasileiro (R$)</option>
+            <option value="USD">Dólar Americano (US$)</option>
+            <option value="EUR">Euro (€)</option>
+          </select>
+        </div>
+        <div class="settings-group">
+          <h3>🎨 Tema</h3><select id="themeSelect">
+            <option value="dark">Escuro</option>
+            <option value="light">Claro</option>
+          </select>
+        </div>
+        <div class="settings-group">
+          <h3>📊 Formato de Número</h3><select id="numberFormatSelect">
+            <option value="br">Brasileiro (1.000,00)</option>
+            <option value="us">Americano (1,000.00)</option>
+          </select>
+        </div>
+        <div class="settings-group">
+          <h3>📤 Exportar Dados</h3>
+          <button class="btn-export" id="exportPdfBtn">
+            <i class="fas fa-file-pdf"></i> Exportar PDF
+          </button>
+          <button class="btn-export" id="exportTxtBtn">
+            <i class="fas fa-file-alt"></i> Exportar TXT
+          </button>
+        </div>
+        <div class="settings-group">
+          <h3>⚠️ Zona de Risco</h3>
+
+          <button class="btn-reset" id="resetDataBtn">
+            <i class="fas fa-trash"></i> Zerar Tudo
+          </button>
+        </div>
+        <div class="settings-group">
+          <h3>🔔 Notificações</h3><label><input type="checkbox" id="notificationsEnabled"> Ativar
+            notificações</label>
+        </div>
+        <button class="btn-save-settings" id="saveSettingsBtn"><i class="fas fa-save"></i> Salvar
+          Configurações</button>
+      </div>
+    </div>
+
+    <!-- SEÇÃO METAS -->
+    <div id="goalsSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-bullseye"></i> Metas e Acompanhamento</h2>
+        <p>Defina suas metas e acompanhe seu progresso</p>
+      </div>
+
+      <div class="goals-container">
+        <!-- Card de Meta Diária -->
+        <div class="goal-card">
+          <div class="goal-header">
+            <i class="fas fa-sun"></i>
+            <h3>Meta Diária</h3>
+            <button class="edit-goal-btn" onclick="editGoal('daily')">
+              <i class="fas fa-edit"></i>
+            </button>
+          </div>
+          <div class="goal-value">
+            <span id="dailyGoalDisplay"> 0.00</span>
+            <span class="goal-target">/ 0.00</span>
+          </div>
+          <div class="goal-progress">
+            <div class="progress-bar" id="dailyProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="goal-stats">
+            <span>Progresso: <span id="dailyProgress">0%</span></span>
+            <span>Faltam: <span id="dailyRemaining"> 0.00</span></span>
+          </div>
+          <div class="goal-status" id="dailyStatus">
+            <i class="fas fa-hourglass-half"></i> Em andamento
+          </div>
+        </div>
+
+        <!-- Card de Meta Semanal -->
+        <div class="goal-card">
+          <div class="goal-header">
+            <i class="fas fa-calendar-week"></i>
+            <h3>Meta Semanal</h3>
+            <button class="edit-goal-btn" onclick="editGoal('weekly')">
+              <i class="fas fa-edit"></i>
+            </button>
+          </div>
+          <div class="goal-value">
+            <span id="weeklyGoalDisplay"> 0.00</span>
+            <span class="goal-target">/ 0.00</span>
+          </div>
+          <div class="goal-progress">
+            <div class="progress-bar" id="weeklyProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="goal-stats">
+            <span>Progresso: <span id="weeklyProgress">0%</span></span>
+            <span>Faltam: <span id="weeklyRemaining"> 0.00</span></span>
+          </div>
+          <div class="goal-status" id="weeklyStatus">
+            <i class="fas fa-hourglass-half"></i> Em andamento
+          </div>
+        </div>
+
+        <!-- Card de Drawdown Máximo -->
+        <div class="goal-card warning">
+          <div class="goal-header">
+            <i class="fas fa-chart-line"></i>
+            <h3>Drawdown Máximo</h3>
+            <button class="edit-goal-btn" onclick="editGoal('drawdown')">
+              <i class="fas fa-edit"></i>
+            </button>
+          </div>
+          <div class="goal-value">
+            <span id="drawdownLimitDisplay">0%</span>
+            <span class="goal-target">/ Limite</span>
+          </div>
+          <div class="goal-progress">
+            <div class="progress-bar danger" id="drawdownProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="goal-stats">
+            <span>Drawdown atual: <span id="currentDrawdown">0%</span></span>
+            <span>Limite: <span id="drawdownLimit">0%</span></span>
+          </div>
+          <div class="goal-status" id="drawdownStatus">
+            <i class="fas fa-check-circle"></i> Dentro do limite
+          </div>
+        </div>
+
+        <!-- Resumo de Metas -->
+        <div class="goals-summary">
+          <h3>📊 Resumo das Metas</h3>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span>Meta Diária:</span>
+              <strong id="summaryDaily"> 0.00</strong>
+            </div>
+            <div class="summary-item">
+              <span>Progresso Diário:</span>
+              <strong id="summaryDailyProgress" class="positive">0%</strong>
+            </div>
+            <div class="summary-item">
+              <span>Meta Semanal:</span>
+              <strong id="summaryWeekly"> 0.00</strong>
+            </div>
+            <div class="summary-item">
+              <span>Progresso Semanal:</span>
+              <strong id="summaryWeeklyProgress" class="positive">0%</strong>
+            </div>
+            <div class="summary-item">
+              <span>Trades Hoje:</span>
+              <strong id="todayTrades">0</strong>
+            </div>
+            <div class="summary-item">
+              <span>Trades Semana:</span>
+              <strong id="weekTrades">0</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO ESTATÍSTICAS (HISTOGRAMA) -->
+    <div id="statsSection" style="display: none;">
+      <div class="section-header">
+        <h2><i class="fas fa-chart-bar"></i> Estatísticas de Gain & Loss</h2>
+        <p>Distribuição mensal dos seus resultados</p>
+      </div>
+
+      <div class="stats-container">
+        <!-- Filtros -->
+        <div class="stats-filters">
+          <button class="stats-filter-btn active" data-stats-period="6" onclick="changeStatsPeriod(6)">
+            Últimos 6 meses</button>
+          <button class="stats-filter-btn" data-stats-period="12" onclick="changeStatsPeriod(12)"> Últimos
+            12 meses</button>
+          <button class="stats-filter-btn" data-stats-period="all" onclick="changeStatsPeriod('all')">
+            Todos</button>
+        </div>
+
+        <!-- Histograma -->
+        <div class="histogram-container">
+          <canvas id="histogramChart" width="800" height="400"></canvas>
+        </div>
+
+        <!-- Resumo das estatísticas -->
+        <div class="stats-summary">
+          <div class="summary-card-stats">
+            <div class="summary-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="summary-info">
+              <span class="summary-label">Total Gain</span>
+              <span class="summary-value positive" id="statsTotalGain">0.00</span>
+            </div>
+          </div>
+          <div class="summary-card-stats">
+            <div class="summary-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="summary-info">
+              <span class="summary-label">Total Loss</span>
+              <span class="summary-value negative" id="statsTotalLoss">0.00</span>
+            </div>
+          </div>
+          <div class="summary-card-stats">
+            <div class="summary-icon"><i class="fas fa-percent"></i></div>
+            <div class="summary-info">
+              <span class="summary-label">Média Gain/Mês</span>
+              <span class="summary-value" id="statsAvgGain">0.00</span>
+            </div>
+          </div>
+          <div class="summary-card-stats">
+            <div class="summary-icon"><i class="fas fa-calendar"></i></div>
+            <div class="summary-info">
+              <span class="summary-label">Melhor Mês</span>
+              <span class="summary-value positive" id="statsBestMonth">—</span>
+            </div>
+          </div>
+          <div class="summary-card-stats">
+            <div class="summary-icon"><i class="fas fa-calendar"></i></div>
+            <div class="summary-info">
+              <span class="summary-label">Pior Mês</span>
+              <span class="summary-value negative" id="statsWorstMonth">—</span>
+            </div>
+          </div>
+          <div class="summary-card-stats">
+            <div class="summary-icon"><i class="fas fa-chart-simple"></i></div>
+            <div class="summary-info">
+              <span class="summary-label">Meses no Lucro</span>
+              <span class="summary-value positive" id="statsProfitableMonths">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <p><strong>© <span id="year"></span>Nexus Trader Dashboard</strong> • Todos os direitos reservados.</p>
+      <p>Gestão de risco & performance em tempo real</p>
+      <p class="version">Versão 2.0.0</p>
+    </footer>
+
+  </main>
+
+
+  <!-- SCRIPTS -->
+  <script src="js/effects.js"></script>
+  <script src="js/toast.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/auth.js"></script>
+  
+  <script src="test/dashboard.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="sideb/avatar.js"></script>
+  <script src="sideb/analytics.js"></script>
+  <script src="test/plans.js"></script>
+  <script src="sideb/profile.js"></script>
+  <script src="sideb/settings.js"></script>
+  <script src="sideb/goals.js"></script>
+  <script src="js/sidebax.js"></script>
+  <script src="sideb/stats.js"></script>
+  <script src="sideb/trades-summary.js"></script>
+  <script src="js/sidebar-locker.js"></script>
+  <script src="sideb/risk.js"></script>
+  <script src="sideb/journal.js"></script>
+  <script src="sideb/alerts.js"></script>
+  
+  <script src="test/script.js"></script>
+
+  <script src="test/crypto-payment.js"></script>
+
+
+</body>
+
+</html>

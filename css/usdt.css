@@ -1,0 +1,65 @@
+.plan-price,
+.plan-price-annual {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.usdt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 8px 16px;
+
+    background: linear-gradient(
+        135deg,
+        rgba(0, 255, 163, 0.15),
+        rgba(0, 255, 163, 0.05)
+    );
+
+    border: 1px solid rgba(0, 255, 163, 0.35);
+
+    border-radius: 14px;
+
+    color: #00ffa3;
+
+    font-size: 2rem;
+    font-weight: 800;
+
+    box-shadow:
+        0 0 20px rgba(0, 255, 163, 0.15),
+        inset 0 0 12px rgba(0, 255, 163, 0.08);
+
+    backdrop-filter: blur(10px);
+}
+
+.usdt-badge i {
+    font-size: 1rem;
+    opacity: 0.9;
+}
+
+.plan-price span:last-child,
+.plan-price-annual span:last-child {
+    color: #94a3b8;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.currency {
+    color: #26a17b;
+    font-weight: 900;
+    margin-right: 4px;
+}
+
+.usdt-text {
+    color: #00ffa3;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+
+
+
